@@ -1,54 +1,744 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>王團班表 12/10 週</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#202124;--muted:#5f6368;--line:#e0e3e7;--panel:#f8f9fa}
-@media (prefers-color-scheme:dark){:root{--bg:#1f1f1f;--fg:#e8eaed;--muted:#9aa0a6;--line:#3c4043;--panel:#28292c}}
+:root{color-scheme:light dark;--bg:#fff;--fg:#202124;--muted:#5f6368;--line:#e0e3e7;--panel:#f8f9fa;--warn:#d93025}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1f1f;--fg:#e8eaed;--muted:#9aa0a6;--line:#3c4043;--panel:#28292c;--warn:#f28b82}}
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--fg)}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
 h1{font-size:20px;margin:0;font-weight:500}header p{margin:2px 0 0;color:var(--muted);font-size:12px}
-input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--fg);min-width:220px}
-.legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 20px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:56px repeat(7,minmax(120px,1fr));min-width:900px;padding:0 12px 24px 0}
-.axis{padding-top:56px}.axis div{position:relative;border-top:1px solid transparent}.axis span{position:absolute;top:-8px;right:8px;font-size:11px;color:var(--muted)}
+input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+#q{border-radius:20px;padding:8px 14px;min-width:240px}
+button{font:inherit;cursor:pointer}
+.ids{padding:12px 20px 0}.ids p{margin:0 0 8px;color:var(--muted)}.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:4px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}.chip small{color:var(--muted)}
+.chip[aria-pressed=true]{background:#1a73e8;border-color:#1a73e8;color:#fff}.chip[aria-pressed=true] small{color:#dbe7fd}
+#mine{margin-top:12px;padding:12px 16px;border-radius:10px;background:var(--panel)}#mine h2{font-size:15px;margin:8px 0 6px;font-weight:600}#mine h2:first-child{margin-top:0}#mine ul{margin:0;padding-left:0;list-style:none}#mine li{padding:3px 0}#mine time{font-variant-numeric:tabular-nums;color:var(--muted);margin-right:4px}#mine i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:10px 20px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.layout{display:flex;align-items:flex-start}.scroll{overflow-x:auto;flex:1;min-width:0}
+#grid{display:grid;grid-template-columns:56px repeat(7,minmax(120px,1fr));min-width:900px;padding:0 12px 24px 0}
+.axis{padding-top:56px}.axis div{position:relative}.axis span{position:absolute;top:-8px;right:8px;font-size:11px;color:var(--muted)}
 .head{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid var(--line)}.head span{font-size:11px;color:var(--muted)}.head strong{font-size:20px;font-weight:400}
 .cells{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 64px)}
-.event{position:absolute;overflow:hidden;text-align:left;border:0;border-radius:6px;padding:3px 6px;background:var(--c);color:#fff;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:1px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.event b{font-weight:600}.event .names{opacity:.92;white-space:normal}
+.event{position:absolute;overflow:hidden;border-radius:6px;padding:3px 6px;background:var(--c);color:#fff;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:1px;box-shadow:0 1px 2px rgba(0,0,0,.2);user-select:none}
+.editing .event{touch-action:none}
+.event b{font-weight:600}.event .names{opacity:.92}
 .event.dim{opacity:.18}.event.hit{outline:3px solid var(--fg);z-index:2}
+.event.warn{box-shadow:0 0 0 3px var(--warn)}.event.sel{outline:3px solid var(--fg);z-index:3}.event.empty{background:transparent;color:var(--fg);border:2px dashed var(--c)}
+#editor{width:400px;flex:none;position:sticky;top:0;max-height:100vh;overflow:auto;padding:12px 16px;border-left:1px solid var(--line);background:var(--bg)}
+#editor .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#editor .tools strong{margin-right:auto}
+#editor button{padding:5px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}#editor button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff}#editor button:disabled{opacity:.5;cursor:default}
+#status{flex-basis:100%;color:var(--muted);font-size:12px}
+.warns{margin:10px 0;padding:8px 12px;border-radius:8px;border:1px solid var(--warn)}.warns b{color:var(--warn)}.warns ul{margin:4px 0 0;padding-left:18px}.ok{margin:10px 0;color:#188038}
+.panel h2{margin:12px 0 8px;font-size:16px;border-left:6px solid var(--c);padding-left:8px}.panel h2 small{color:var(--muted);font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:8px 0}.row label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+.members{list-style:none;padding:0;margin:8px 0}.members li{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;margin-bottom:4px;background:var(--panel);cursor:grab}
+.members .who{display:flex;flex-direction:column;margin-right:auto;min-width:0}.members .who b,.members .who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.members .who b{font-weight:500}.members .who small{color:var(--muted);font-size:11px}.members button{white-space:nowrap;padding:3px 10px!important}.members .grip{color:var(--muted)}.members select{max-width:110px;padding:3px 6px}
+.hint{color:var(--muted);font-size:12px}
 dialog{border:0;border-radius:12px;padding:20px 24px;max-width:360px;width:90vw;background:var(--bg);color:var(--fg);box-shadow:0 8px 28px rgba(0,0,0,.35)}
-dialog h2{margin:0 0 4px;font-weight:500;border-left:6px solid var(--c);padding-left:10px}dialog h3{font-size:13px;margin:14px 0 4px;color:var(--muted)}dialog ul{margin:0;padding-left:18px}dialog small{color:var(--muted)}dialog button{margin-top:16px;font:inherit;padding:6px 16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
-.ids{padding:12px 20px 0}.ids p{margin:0 0 8px;color:var(--muted)}.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font:inherit;font-size:13px;padding:4px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}.chip small{color:var(--muted)}
-.chip[aria-pressed=true]{background:#1a73e8;border-color:#1a73e8;color:#fff}.chip[aria-pressed=true] small{color:#dbe7fd}
-#mine{margin-top:12px;padding:12px 16px;border-radius:10px;background:var(--panel)}#mine h2{font-size:15px;margin:0 0 6px;font-weight:600}#mine ul{margin:0;padding-left:0;list-style:none}#mine li{padding:3px 0}#mine time{font-variant-numeric:tabular-nums;color:var(--muted);margin-right:4px}#mine i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+dialog h2{margin:0 0 4px;font-weight:500;border-left:6px solid var(--c);padding-left:10px}dialog h3{font-size:13px;margin:14px 0 4px;color:var(--muted)}dialog ul{margin:0;padding-left:18px}dialog small{color:var(--muted)}dialog button{margin-top:16px;padding:6px 16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 footer{padding:0 20px 20px;color:var(--muted);font-size:12px}
+@media (max-width:900px){.layout{flex-direction:column}#editor{width:100%;position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
-<header><div><h1>王團班表 12/10 週</h1><p>台灣時間 · 更新於 2026/12/12 19:26:50 · 點場次看名單</p></div><input type="search" id="q" placeholder="輸入 Discord ID、暱稱或角色名，顯示自己的團" aria-label="搜尋自己的團"></header>
-<section class="ids"><p>點自己的 ID，標出你的團在哪：</p><div class="chips"><button class="chip" data-id="w15" aria-pressed="false">小烤鴨✝️ <small>1</small></button><button class="chip" data-id="w6" aria-pressed="false">幼女養成計畫🐲 <small>12</small></button><button class="chip" data-id="w2" aria-pressed="false">多綠微糖少冰🐲 <small>3</small></button><button class="chip" data-id="w10" aria-pressed="false">朱點正🐲 <small>1</small></button><button class="chip" data-id="w0" aria-pressed="false">阿杜杜杜杜 <small>7</small></button><button class="chip" data-id="w11" aria-pressed="false">阿銘仔🦇 <small>6</small></button><button class="chip" data-id="w8" aria-pressed="false">黑爆🐆 <small>5</small></button><button class="chip" data-id="w4" aria-pressed="false">圓圓ouo✝️ <small>4</small></button><button class="chip" data-id="w14" aria-pressed="false">聖斑鳩🛡️ <small>4</small></button><button class="chip" data-id="w7" aria-pressed="false">槍硬硬DER🌸 <small>3</small></button><button class="chip" data-id="w9" aria-pressed="false">雞絲犯🧚 <small>4</small></button><button class="chip" data-id="w1" aria-pressed="false">Amorous🦇 <small>6</small></button><button class="chip" data-id="w3" aria-pressed="false">Bolin📿 <small>6</small></button><button class="chip" data-id="w5" aria-pressed="false">Leclerc🧚 <small>8</small></button><button class="chip" data-id="w13" aria-pressed="false">Shiro瀧🐲 <small>1</small></button><button class="chip" data-id="w12" aria-pressed="false">Yaaao🌸 <small>4</small></button></div><div id="mine" hidden></div></section><template id="m-w15"><h2>小烤鴨✝️ 的場次（1）</h2><ul><li><time>12/14（一）23:00–23:45</time> <i style="background:#d93025"></i>混炎 · 小烤鴨（打手）</li></ul></template><template id="m-w6"><h2>幼女養成計畫🐲 的場次（12）</h2><ul><li><time>12/11（五）20:30–21:15</time> <i style="background:#188038"></i>普希拉 · o漢堡o（小號）</li><li><time>12/11（五）23:25–00:10</time> <i style="background:#d93025"></i>混炎 · 大腸包大腸（小號）</li><li><time>12/12（六）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · o漢堡o（小號）</li><li><time>12/12（六）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · o漢堡o（小號）</li><li><time>12/12（六）20:00–21:00</time> <i style="background:#1a73e8"></i>混龍 · 幼女養成計劃（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#e37400"></i>普龍 · 幼女養成計劃（打手）</li><li><time>12/13（日）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 大腸包大腸（小號）</li><li><time>12/13（日）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 大腸包大腸（小號）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · 大腸包大腸（小號）</li><li><time>12/14（一）23:00–23:45</time> <i style="background:#d93025"></i>混炎 · 幼女養成計劃（打手）</li><li><time>12/15（二）22:00–22:45</time> <i style="background:#d93025"></i>混炎 · o漢堡o（小號）</li><li><time>12/15（二）22:45–23:30</time> <i style="background:#188038"></i>普希拉 · 幼女養成計劃（打手）</li></ul></template><template id="m-w2"><h2>多綠微糖少冰🐲 的場次（3）</h2><ul><li><time>12/11（五）20:00–20:30</time> <i style="background:#d93025"></i>混炎 · 多綠（小號）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#188038"></i>普希拉 · 多綠（小號）</li><li><time>12/12（六）22:45–23:30</time> <i style="background:#e37400"></i>普龍 · 多綠（小號）</li></ul></template><template id="m-w10"><h2>朱點正🐲 的場次（1）</h2><ul><li><time>12/12（六）21:00–21:45</time> <i style="background:#188038"></i>普希拉 · 朱點正（打手）</li></ul></template><template id="m-w0"><h2>阿杜杜杜杜 的場次（7）</h2><ul><li><time>12/11（五）20:00–20:30</time> <i style="background:#d93025"></i>混炎 · 阿杜杜杜杜（打手）</li><li><time>12/12（六）15:45–16:30</time> <i style="background:#188038"></i>普希拉 · 阿杜杜杜杜杜（小號）</li><li><time>12/12（六）20:00–20:45</time> <i style="background:#e37400"></i>普龍 · 阿杜杜杜杜杜（小號）</li><li><time>12/12（六）21:45–22:45</time> <i style="background:#1a73e8"></i>混龍 · 阿杜杜杜杜杜（小號）</li><li><time>12/13（日）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 阿杜杜杜杜（打手）</li><li><time>12/13（日）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 阿杜杜杜杜（打手）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · 阿杜杜杜杜（打手）</li></ul></template><template id="m-w11"><h2>阿銘仔🦇 的場次（6）</h2><ul><li><time>12/12（六）21:00–21:45</time> <i style="background:#e37400"></i>普龍 · 哇係女劍豪（小號）</li><li><time>12/13（日）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 阿銘仔（打手）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · 阿銘仔（打手）</li><li><time>12/14（一）23:00–23:45</time> <i style="background:#d93025"></i>混炎 · 阿銘仔（打手）</li><li><time>12/15（二）22:00–22:45</time> <i style="background:#d93025"></i>混炎 · 哇係女劍豪（小號）</li><li><time>12/15（二）22:45–23:30</time> <i style="background:#188038"></i>普希拉 · 哇係女劍豪（小號）</li></ul></template><template id="m-w8"><h2>黑爆🐆 的場次（5）</h2><ul><li><time>12/12（六）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 黑爆（打手）</li><li><time>12/12（六）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 黑爆（打手）</li><li><time>12/12（六）15:45–16:30</time> <i style="background:#188038"></i>普希拉 · 黑爆（打手）</li><li><time>12/15（二）22:00–22:45</time> <i style="background:#d93025"></i>混炎 · 黑爆（打手）</li><li><time>12/15（二）22:45–23:30</time> <i style="background:#188038"></i>普希拉 · 黑爆小號（小號）</li></ul></template><template id="m-w4"><h2>圓圓ouo✝️ 的場次（4）</h2><ul><li><time>12/11（五）20:30–21:15</time> <i style="background:#188038"></i>普希拉 · 幾霸圓ouo（打手）</li><li><time>12/11（五）23:25–00:10</time> <i style="background:#d93025"></i>混炎 · 圓圓ouo（打手）</li><li><time>12/12（六）20:00–20:45</time> <i style="background:#e37400"></i>普龍 · 幾霸圓ouo（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#e37400"></i>普龍 · 圓圓ouo（打手）</li></ul></template><template id="m-w14"><h2>聖斑鳩🛡️ 的場次（4）</h2><ul><li><time>12/13（日）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 聖斑鳩（小號）</li><li><time>12/13（日）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 聖斑鳩（小號）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · 聖斑鳩（小號）</li><li><time>12/14（一）23:00–23:45</time> <i style="background:#d93025"></i>混炎 · 聖斑鳩（小號）</li></ul></template><template id="m-w7"><h2>槍硬硬DER🌸 的場次（3）</h2><ul><li><time>12/11（五）23:25–00:10</time> <i style="background:#d93025"></i>混炎 · 敲到你會邱（小號）</li><li><time>12/12（六）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 敲到你會邱（小號）</li><li><time>12/12（六）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 敲到你會邱（小號）</li></ul></template><template id="m-w9"><h2>雞絲犯🧚 的場次（4）</h2><ul><li><time>12/12（六）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · 無哀（打手）</li><li><time>12/12（六）15:00–15:45</time> <i style="background:#e37400"></i>普龍 · 無哀（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#188038"></i>普希拉 · 無哀（打手）</li><li><time>12/15（二）22:00–22:45</time> <i style="background:#d93025"></i>混炎 · 無哀（打手）</li></ul></template><template id="m-w1"><h2>Amorous🦇 的場次（6）</h2><ul><li><time>12/11（五）20:00–20:30</time> <i style="background:#d93025"></i>混炎 · Amoris（打手）</li><li><time>12/11（五）20:30–21:15</time> <i style="background:#188038"></i>普希拉 · 月神的布偶貓（小號）</li><li><time>12/12（六）15:45–16:30</time> <i style="background:#188038"></i>普希拉 · Amorous（打手）</li><li><time>12/12（六）20:00–20:45</time> <i style="background:#e37400"></i>普龍 · Amorous（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#e37400"></i>普龍 · 月神的布偶貓（小號）</li><li><time>12/13（日）20:45–21:30</time> <i style="background:#d93025"></i>混炎 · 月神的布偶貓（小號）</li></ul></template><template id="m-w3"><h2>Bolin📿 的場次（6）</h2><ul><li><time>12/11（五）20:00–20:30</time> <i style="background:#d93025"></i>混炎 · 楓棠o（小號）</li><li><time>12/11（五）23:25–00:10</time> <i style="background:#d93025"></i>混炎 · Bolin（打手）</li><li><time>12/12（六）20:00–21:00</time> <i style="background:#1a73e8"></i>混龍 · Bolin（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#188038"></i>普希拉 · 楓棠o（小號）</li><li><time>12/12（六）21:45–22:45</time> <i style="background:#1a73e8"></i>混龍 · 楓棠o（小號）</li><li><time>12/15（二）22:45–23:30</time> <i style="background:#188038"></i>普希拉 · Bolin（打手）</li></ul></template><template id="m-w5"><h2>Leclerc🧚 的場次（8）</h2><ul><li><time>12/11（五）20:30–21:15</time> <i style="background:#188038"></i>普希拉 · 菖蒲樂樂（打手）</li><li><time>12/11（五）23:25–00:10</time> <i style="background:#d93025"></i>混炎 · 菖蒲樂樂（打手）</li><li><time>12/12（六）20:00–21:00</time> <i style="background:#1a73e8"></i>混龍 · 菖蒲樂樂（打手）</li><li><time>12/12（六）21:00–21:45</time> <i style="background:#e37400"></i>普龍 · 菖蒲樂樂（打手）</li><li><time>12/12（六）21:45–22:45</time> <i style="background:#1a73e8"></i>混龍 · Leclerc（打手）</li><li><time>12/12（六）22:45–23:30</time> <i style="background:#e37400"></i>普龍 · Leclerc（打手）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · Leclerc（打手）</li><li><time>12/13（日）20:45–21:30</time> <i style="background:#d93025"></i>混炎 · Leclerc（打手）</li></ul></template><template id="m-w13"><h2>Shiro瀧🐲 的場次（1）</h2><ul><li><time>12/13（日）14:00–15:00</time> <i style="background:#1a73e8"></i>混龍 · Shiro瀧（打手）</li></ul></template><template id="m-w12"><h2>Yaaao🌸 的場次（4）</h2><ul><li><time>12/12（六）21:45–22:45</time> <i style="background:#1a73e8"></i>混龍 · Yaaao（小號）</li><li><time>12/12（六）22:45–23:30</time> <i style="background:#e37400"></i>普龍 · Yaaao（小號）</li><li><time>12/13（日）20:00–20:45</time> <i style="background:#188038"></i>普希拉 · Yaaao（小號）</li><li><time>12/13（日）20:45–21:30</time> <i style="background:#d93025"></i>混炎 · Yaaao（小號）</li></ul></template>
-<div class="legend"><span><i style="background:#1a73e8"></i>混龍</span><span><i style="background:#d93025"></i>混炎</span><span><i style="background:#188038"></i>普希拉</span><span><i style="background:#e37400"></i>普龍</span></div>
-<div class="scroll"><div class="grid"><div class="axis"><div style="height:64px"><span>14:00</span></div><div style="height:64px"><span>15:00</span></div><div style="height:64px"><span>16:00</span></div><div style="height:64px"><span>17:00</span></div><div style="height:64px"><span>18:00</span></div><div style="height:64px"><span>19:00</span></div><div style="height:64px"><span>20:00</span></div><div style="height:64px"><span>21:00</span></div><div style="height:64px"><span>22:00</span></div><div style="height:64px"><span>23:00</span></div><div style="height:64px"><span>00:00</span></div></div><div class="col"><div class="head"><span>週四</span><strong>12/10</strong></div><div class="cells" style="height:704px"></div></div><div class="col"><div class="head"><span>週五</span><strong>12/11</strong></div><div class="cells" style="height:704px"><button class="event" style="top:384px;height:30px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#d93025" data-search="阿杜杜杜杜 阿杜杜杜杜 amoris amorous🦇 多綠 多綠微糖少冰🐲 楓棠o bolin📿" data-who="w0 w1 w2 w3" data-detail="auto-55f9b4ff4f29"><b>混炎</b><span>20:00–20:30</span><span class="names">阿杜杜杜杜、Amoris ＋ 多綠、楓棠o</span></button><template id="d-auto-55f9b4ff4f29"><h2 style="--c:#d93025">混炎</h2><p>12/11（五）20:00–20:30</p><h3>打手（2）</h3><ul><li>阿杜杜杜杜<small>（阿杜杜杜杜）</small></li><li>Amoris<small>（Amorous🦇）</small></li></ul><h3>小號（2）</h3><ul><li>多綠<small>（多綠微糖少冰🐲）</small></li><li>楓棠o<small>（Bolin📿）</small></li></ul></template><button class="event" style="top:602.6666666666666px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#d93025" data-search="菖蒲樂樂 leclerc🧚 圓圓ouo 圓圓ouo✝️ bolin bolin📿 敲到你會邱 槍硬硬der🌸 大腸包大腸 幼女養成計畫🐲" data-who="w5 w4 w7 w3 w6" data-detail="auto-fe991608aa0a"><b>混炎</b><span>23:25–00:10</span><span class="names">菖蒲樂樂、圓圓ouo、Bolin ＋ 敲到你會邱、大腸包大腸</span></button><template id="d-auto-fe991608aa0a"><h2 style="--c:#d93025">混炎</h2><p>12/11（五）23:25–00:10</p><h3>打手（3）</h3><ul><li>菖蒲樂樂<small>（Leclerc🧚）</small></li><li>圓圓ouo<small>（圓圓ouo✝️）</small></li><li>Bolin<small>（Bolin📿）</small></li></ul><h3>小號（2）</h3><ul><li>敲到你會邱<small>（槍硬硬DER🌸）</small></li><li>大腸包大腸<small>（幼女養成計畫🐲）</small></li></ul></template><button class="event" style="top:416px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#188038" data-search="幾霸圓ouo 圓圓ouo✝️ 菖蒲樂樂 leclerc🧚 月神的布偶貓 amorous🦇 o漢堡o 幼女養成計畫🐲" data-who="w4 w5 w1 w6" data-detail="g-efc90801-e91"><b>普希拉</b><span>20:30–21:15</span><span class="names">幾霸圓ouo、菖蒲樂樂 ＋ 月神的布偶貓、o漢堡o</span></button><template id="d-g-efc90801-e91"><h2 style="--c:#188038">普希拉</h2><p>12/11（五）20:30–21:15</p><h3>打手（2）</h3><ul><li>幾霸圓ouo<small>（圓圓ouo✝️）</small></li><li>菖蒲樂樂<small>（Leclerc🧚）</small></li></ul><h3>小號（2）</h3><ul><li>月神的布偶貓<small>（Amorous🦇）</small></li><li>o漢堡o<small>（幼女養成計畫🐲）</small></li></ul></template></div></div><div class="col"><div class="head"><span>週六</span><strong>12/12</strong></div><div class="cells" style="height:704px"><button class="event" style="top:496px;height:62px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#1a73e8" data-search="leclerc leclerc🧚 阿杜杜杜杜杜 阿杜杜杜杜 楓棠o bolin📿 yaaao yaaao🌸" data-who="w0 w5 w3 w12" data-detail="auto-bf0bb1af93d8"><b>混龍</b><span>21:45–22:45</span><span class="names">Leclerc ＋ 阿杜杜杜杜杜、楓棠o、Yaaao</span></button><template id="d-auto-bf0bb1af93d8"><h2 style="--c:#1a73e8">混龍</h2><p>12/12（六）21:45–22:45</p><h3>打手（1）</h3><ul><li>Leclerc<small>（Leclerc🧚）</small></li></ul><h3>小號（3）</h3><ul><li>阿杜杜杜杜杜<small>（阿杜杜杜杜）</small></li><li>楓棠o<small>（Bolin📿）</small></li><li>Yaaao<small>（Yaaao🌸）</small></li></ul></template><button class="event" style="top:0px;height:62px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#1a73e8" data-search="黑爆 黑爆🐆 無哀 雞絲犯🧚 o漢堡o 幼女養成計畫🐲 敲到你會邱 槍硬硬der🌸" data-who="w8 w9 w6 w7" data-detail="auto-aca49e8a7cb0"><b>混龍</b><span>14:00–15:00</span><span class="names">黑爆、無哀 ＋ o漢堡o、敲到你會邱</span></button><template id="d-auto-aca49e8a7cb0"><h2 style="--c:#1a73e8">混龍</h2><p>12/12（六）14:00–15:00</p><h3>打手（2）</h3><ul><li>黑爆<small>（黑爆🐆）</small></li><li>無哀<small>（雞絲犯🧚）</small></li></ul><h3>小號（2）</h3><ul><li>o漢堡o<small>（幼女養成計畫🐲）</small></li><li>敲到你會邱<small>（槍硬硬DER🌸）</small></li></ul></template><button class="event" style="top:448px;height:46px;left:calc(0% + 2px);width:calc(33.333333333333336% - 4px);--c:#188038" data-search="無哀 雞絲犯🧚 朱點正 朱點正🐲 多綠 多綠微糖少冰🐲 楓棠o bolin📿" data-who="w9 w2 w10 w3" data-detail="auto-6cdeb7c480e1"><b>普希拉</b><span>21:00–21:45</span><span class="names">無哀、朱點正 ＋ 多綠、楓棠o</span></button><template id="d-auto-6cdeb7c480e1"><h2 style="--c:#188038">普希拉</h2><p>12/12（六）21:00–21:45</p><h3>打手（2）</h3><ul><li>無哀<small>（雞絲犯🧚）</small></li><li>朱點正<small>（朱點正🐲）</small></li></ul><h3>小號（2）</h3><ul><li>多綠<small>（多綠微糖少冰🐲）</small></li><li>楓棠o<small>（Bolin📿）</small></li></ul></template><button class="event" style="top:112px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#188038" data-search="黑爆 黑爆🐆 amorous amorous🦇 阿杜杜杜杜杜 阿杜杜杜杜" data-who="w8 w1 w0" data-detail="auto-782ea3302ad5"><b>普希拉</b><span>15:45–16:30</span><span class="names">黑爆、Amorous ＋ 阿杜杜杜杜杜</span></button><template id="d-auto-782ea3302ad5"><h2 style="--c:#188038">普希拉</h2><p>12/12（六）15:45–16:30</p><h3>打手（2）</h3><ul><li>黑爆<small>（黑爆🐆）</small></li><li>Amorous<small>（Amorous🦇）</small></li></ul><h3>小號（1）</h3><ul><li>阿杜杜杜杜杜<small>（阿杜杜杜杜）</small></li></ul></template><button class="event" style="top:448px;height:46px;left:calc(33.333333333333336% + 2px);width:calc(33.333333333333336% - 4px);--c:#e37400" data-search="幼女養成計劃 幼女養成計畫🐲 哇係女劍豪 阿銘仔🦇 月神的布偶貓 amorous🦇" data-who="w11 w6 w1" data-detail="auto-703884ea2f9e"><b>普龍</b><span>21:00–21:45</span><span class="names">幼女養成計劃 ＋ 哇係女劍豪、月神的布偶貓</span></button><template id="d-auto-703884ea2f9e"><h2 style="--c:#e37400">普龍</h2><p>12/12（六）21:00–21:45</p><h3>打手（1）</h3><ul><li>幼女養成計劃<small>（幼女養成計畫🐲）</small></li></ul><h3>小號（2）</h3><ul><li>哇係女劍豪<small>（阿銘仔🦇）</small></li><li>月神的布偶貓<small>（Amorous🦇）</small></li></ul></template><button class="event" style="top:560px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#e37400" data-search="leclerc leclerc🧚 yaaao yaaao🌸 多綠 多綠微糖少冰🐲" data-who="w5 w12 w2" data-detail="auto-a4342ebae9ad"><b>普龍</b><span>22:45–23:30</span><span class="names">Leclerc ＋ Yaaao、多綠</span></button><template id="d-auto-a4342ebae9ad"><h2 style="--c:#e37400">普龍</h2><p>12/12（六）22:45–23:30</p><h3>打手（1）</h3><ul><li>Leclerc<small>（Leclerc🧚）</small></li></ul><h3>小號（2）</h3><ul><li>Yaaao<small>（Yaaao🌸）</small></li><li>多綠<small>（多綠微糖少冰🐲）</small></li></ul></template><button class="event" style="top:448px;height:46px;left:calc(66.66666666666667% + 2px);width:calc(33.333333333333336% - 4px);--c:#e37400" data-search="圓圓ouo 圓圓ouo✝️ 菖蒲樂樂 leclerc🧚" data-who="w4 w5" data-detail="auto-e0bec07da65c"><b>普龍</b><span>21:00–21:45</span><span class="names">圓圓ouo、菖蒲樂樂</span></button><template id="d-auto-e0bec07da65c"><h2 style="--c:#e37400">普龍</h2><p>12/12（六）21:00–21:45</p><h3>打手（2）</h3><ul><li>圓圓ouo<small>（圓圓ouo✝️）</small></li><li>菖蒲樂樂<small>（Leclerc🧚）</small></li></ul><h3>小號（0）</h3><ul><li>無</li></ul></template><button class="event" style="top:384px;height:46px;left:calc(0% + 2px);width:calc(50% - 4px);--c:#e37400" data-search="幾霸圓ouo 圓圓ouo✝️ amorous amorous🦇 阿杜杜杜杜杜 阿杜杜杜杜" data-who="w0 w4 w1" data-detail="auto-bdab6cc24c3a"><b>普龍</b><span>20:00–20:45</span><span class="names">幾霸圓ouo、Amorous ＋ 阿杜杜杜杜杜</span></button><template id="d-auto-bdab6cc24c3a"><h2 style="--c:#e37400">普龍</h2><p>12/12（六）20:00–20:45</p><h3>打手（2）</h3><ul><li>幾霸圓ouo<small>（圓圓ouo✝️）</small></li><li>Amorous<small>（Amorous🦇）</small></li></ul><h3>小號（1）</h3><ul><li>阿杜杜杜杜杜<small>（阿杜杜杜杜）</small></li></ul></template><button class="event" style="top:384px;height:62px;left:calc(50% + 2px);width:calc(50% - 4px);--c:#1a73e8" data-search="菖蒲樂樂 leclerc🧚 幼女養成計劃 幼女養成計畫🐲 bolin bolin📿" data-who="w5 w6 w3" data-detail="g-aa6dd75e-731"><b>混龍</b><span>20:00–21:00</span><span class="names">菖蒲樂樂、幼女養成計劃、Bolin</span></button><template id="d-g-aa6dd75e-731"><h2 style="--c:#1a73e8">混龍</h2><p>12/12（六）20:00–21:00</p><h3>打手（3）</h3><ul><li>菖蒲樂樂<small>（Leclerc🧚）</small></li><li>幼女養成計劃<small>（幼女養成計畫🐲）</small></li><li>Bolin<small>（Bolin📿）</small></li></ul><h3>小號（0）</h3><ul><li>無</li></ul></template><button class="event" style="top:64px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#e37400" data-search="黑爆 黑爆🐆 無哀 雞絲犯🧚 o漢堡o 幼女養成計畫🐲 敲到你會邱 槍硬硬der🌸" data-who="w8 w6 w9 w7" data-detail="g-f591e445-b52"><b>普龍</b><span>15:00–15:45</span><span class="names">黑爆、無哀 ＋ o漢堡o、敲到你會邱</span></button><template id="d-g-f591e445-b52"><h2 style="--c:#e37400">普龍</h2><p>12/12（六）15:00–15:45</p><h3>打手（2）</h3><ul><li>黑爆<small>（黑爆🐆）</small></li><li>無哀<small>（雞絲犯🧚）</small></li></ul><h3>小號（2）</h3><ul><li>o漢堡o<small>（幼女養成計畫🐲）</small></li><li>敲到你會邱<small>（槍硬硬DER🌸）</small></li></ul></template></div></div><div class="col"><div class="head"><span>週日</span><strong>12/13</strong></div><div class="cells" style="height:704px"><button class="event" style="top:0px;height:62px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#1a73e8" data-search="阿杜杜杜杜 阿杜杜杜杜 shiro瀧 shiro瀧🐲 大腸包大腸 幼女養成計畫🐲 聖斑鳩 聖斑鳩🛡️" data-who="w0 w6 w13 w14" data-detail="auto-e5d8c8c07e87"><b>混龍</b><span>14:00–15:00</span><span class="names">阿杜杜杜杜、Shiro瀧 ＋ 大腸包大腸、聖斑鳩</span></button><template id="d-auto-e5d8c8c07e87"><h2 style="--c:#1a73e8">混龍</h2><p>12/13（日）14:00–15:00</p><h3>打手（2）</h3><ul><li>阿杜杜杜杜<small>（阿杜杜杜杜）</small></li><li>Shiro瀧<small>（Shiro瀧🐲）</small></li></ul><h3>小號（2）</h3><ul><li>大腸包大腸<small>（幼女養成計畫🐲）</small></li><li>聖斑鳩<small>（聖斑鳩🛡️）</small></li></ul></template><button class="event" style="top:432px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#d93025" data-search="leclerc leclerc🧚 yaaao yaaao🌸 月神的布偶貓 amorous🦇" data-who="w5 w12 w1" data-detail="auto-942662ce98b5"><b>混炎</b><span>20:45–21:30</span><span class="names">Leclerc ＋ Yaaao、月神的布偶貓</span></button><template id="d-auto-942662ce98b5"><h2 style="--c:#d93025">混炎</h2><p>12/13（日）20:45–21:30</p><h3>打手（1）</h3><ul><li>Leclerc<small>（Leclerc🧚）</small></li></ul><h3>小號（2）</h3><ul><li>Yaaao<small>（Yaaao🌸）</small></li><li>月神的布偶貓<small>（Amorous🦇）</small></li></ul></template><button class="event" style="top:384px;height:46px;left:calc(0% + 2px);width:calc(50% - 4px);--c:#188038" data-search="阿杜杜杜杜 阿杜杜杜杜 阿銘仔 阿銘仔🦇 聖斑鳩 聖斑鳩🛡️" data-who="w0 w14 w11" data-detail="auto-94da1654cd79"><b>普希拉</b><span>20:00–20:45</span><span class="names">阿杜杜杜杜、阿銘仔 ＋ 聖斑鳩</span></button><template id="d-auto-94da1654cd79"><h2 style="--c:#188038">普希拉</h2><p>12/13（日）20:00–20:45</p><h3>打手（2）</h3><ul><li>阿杜杜杜杜<small>（阿杜杜杜杜）</small></li><li>阿銘仔<small>（阿銘仔🦇）</small></li></ul><h3>小號（1）</h3><ul><li>聖斑鳩<small>（聖斑鳩🛡️）</small></li></ul></template><button class="event" style="top:384px;height:46px;left:calc(50% + 2px);width:calc(50% - 4px);--c:#188038" data-search="leclerc leclerc🧚 yaaao yaaao🌸 大腸包大腸 幼女養成計畫🐲" data-who="w5 w12 w6" data-detail="auto-cdf874576067"><b>普希拉</b><span>20:00–20:45</span><span class="names">Leclerc ＋ Yaaao、大腸包大腸</span></button><template id="d-auto-cdf874576067"><h2 style="--c:#188038">普希拉</h2><p>12/13（日）20:00–20:45</p><h3>打手（1）</h3><ul><li>Leclerc<small>（Leclerc🧚）</small></li></ul><h3>小號（2）</h3><ul><li>Yaaao<small>（Yaaao🌸）</small></li><li>大腸包大腸<small>（幼女養成計畫🐲）</small></li></ul></template><button class="event" style="top:64px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#e37400" data-search="阿杜杜杜杜 阿杜杜杜杜 阿銘仔 阿銘仔🦇 聖斑鳩 聖斑鳩🛡️ 大腸包大腸 幼女養成計畫🐲" data-who="w0 w14 w11 w6" data-detail="auto-fcbd6d3a2061"><b>普龍</b><span>15:00–15:45</span><span class="names">阿杜杜杜杜、阿銘仔 ＋ 聖斑鳩、大腸包大腸</span></button><template id="d-auto-fcbd6d3a2061"><h2 style="--c:#e37400">普龍</h2><p>12/13（日）15:00–15:45</p><h3>打手（2）</h3><ul><li>阿杜杜杜杜<small>（阿杜杜杜杜）</small></li><li>阿銘仔<small>（阿銘仔🦇）</small></li></ul><h3>小號（2）</h3><ul><li>聖斑鳩<small>（聖斑鳩🛡️）</small></li><li>大腸包大腸<small>（幼女養成計畫🐲）</small></li></ul></template></div></div><div class="col"><div class="head"><span>週一</span><strong>12/14</strong></div><div class="cells" style="height:704px"><button class="event" style="top:576px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#d93025" data-search="阿銘仔 阿銘仔🦇 幼女養成計劃 幼女養成計畫🐲 小烤鴨 小烤鴨✝️ 聖斑鳩 聖斑鳩🛡️" data-who="w11 w6 w15 w14" data-detail="auto-452b0f37d4b5"><b>混炎</b><span>23:00–23:45</span><span class="names">阿銘仔、幼女養成計劃、小烤鴨 ＋ 聖斑鳩</span></button><template id="d-auto-452b0f37d4b5"><h2 style="--c:#d93025">混炎</h2><p>12/14（一）23:00–23:45</p><h3>打手（3）</h3><ul><li>阿銘仔<small>（阿銘仔🦇）</small></li><li>幼女養成計劃<small>（幼女養成計畫🐲）</small></li><li>小烤鴨<small>（小烤鴨✝️）</small></li></ul><h3>小號（1）</h3><ul><li>聖斑鳩<small>（聖斑鳩🛡️）</small></li></ul></template></div></div><div class="col"><div class="head"><span>週二</span><strong>12/15</strong></div><div class="cells" style="height:704px"><button class="event" style="top:512px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#d93025" data-search="無哀 雞絲犯🧚 黑爆 黑爆🐆 哇係女劍豪 阿銘仔🦇 o漢堡o 幼女養成計畫🐲" data-who="w11 w9 w8 w6" data-detail="auto-3e160bc80998"><b>混炎</b><span>22:00–22:45</span><span class="names">無哀、黑爆 ＋ 哇係女劍豪、o漢堡o</span></button><template id="d-auto-3e160bc80998"><h2 style="--c:#d93025">混炎</h2><p>12/15（二）22:00–22:45</p><h3>打手（2）</h3><ul><li>無哀<small>（雞絲犯🧚）</small></li><li>黑爆<small>（黑爆🐆）</small></li></ul><h3>小號（2）</h3><ul><li>哇係女劍豪<small>（阿銘仔🦇）</small></li><li>o漢堡o<small>（幼女養成計畫🐲）</small></li></ul></template><button class="event" style="top:560px;height:46px;left:calc(0% + 2px);width:calc(100% - 4px);--c:#188038" data-search="幼女養成計劃 幼女養成計畫🐲 bolin bolin📿 黑爆小號 黑爆🐆 哇係女劍豪 阿銘仔🦇" data-who="w8 w6 w11 w3" data-detail="auto-a8451e67b237"><b>普希拉</b><span>22:45–23:30</span><span class="names">幼女養成計劃、Bolin ＋ 黑爆小號、哇係女劍豪</span></button><template id="d-auto-a8451e67b237"><h2 style="--c:#188038">普希拉</h2><p>12/15（二）22:45–23:30</p><h3>打手（2）</h3><ul><li>幼女養成計劃<small>（幼女養成計畫🐲）</small></li><li>Bolin<small>（Bolin📿）</small></li></ul><h3>小號（2）</h3><ul><li>黑爆小號<small>（黑爆🐆）</small></li><li>哇係女劍豪<small>（阿銘仔🦇）</small></li></ul></template></div></div><div class="col"><div class="head"><span>週三</span><strong>12/16</strong></div><div class="cells" style="height:704px"></div></div></div></div>
-<footer>21 場 · 凌晨的場次算在前一晚。</footer>
-<script type="application/json" id="who">{"w15":["小烤鴨","小烤鴨✝️","烤鴨","1383003465424572500"],"w6":["o漢堡o","幼女養成計畫🐲","幼女養成計畫","漢堡","556071669068857344","大腸包大腸","幼女養成計劃"],"w2":["多綠","多綠微糖少冰🐲","多綠微糖少冰","1475771704558227518"],"w10":["朱點正","朱點正🐲","345275335127990282"],"w0":["阿杜杜杜杜","阿杜","870688858541531156","阿杜杜杜杜杜"],"w11":["哇係女劍豪","阿銘仔🦇","阿銘仔","1250013435916193858"],"w8":["黑爆","黑爆🐆","阿爆","354078101266890752","黑爆小號"],"w4":["幾霸圓ouo","圓圓ouo✝️","圓圓ouo","圓圓","295217834169204736"],"w14":["聖斑鳩","聖斑鳩🛡️","811960755611238410"],"w7":["敲到你會邱","槍硬硬der🌸","槍硬硬der","1512694626115522675"],"w9":["無哀","雞絲犯🧚","雞絲犯","989134373888593950"],"w1":["amoris","amorous🦇","amorous","amoris🦇","626019591646216202","月神的布偶貓"],"w3":["楓棠o","bolin📿","bolin","482954752468975666"],"w5":["菖蒲樂樂","leclerc🧚","leclerc","樂樂","1378523661069451365"],"w13":["shiro瀧","shiro瀧🐲","shiro","shironi","435385936369680384"],"w12":["yaaao","yaaao🌸","1394879008600232036"]}</script>
+<header><div><h1>王團班表 12/10 週</h1><p>台灣時間 · 更新於 2026/12/13 04:17:17 · 點場次看名單</p></div><input type="search" id="q" placeholder="輸入 Discord ID、暱稱或角色名，顯示自己的團" aria-label="搜尋自己的團"></header>
+<section class="ids"><p>點自己的 ID，標出你的團在哪：</p><div class="chips" id="chips"></div><div id="mine" hidden></div></section>
+<div class="legend" id="legend"></div>
+<div class="layout"><div class="scroll"><div id="grid"></div></div><aside id="editor" hidden></aside></div>
+<footer><span id="count"></span> 場 · 凌晨的場次算在前一晚。</footer>
 <dialog id="dlg"><div id="dlg-body"></div><form method="dialog"><button>關閉</button></form></dialog>
-<script>
-document.querySelectorAll('.event').forEach(function(e){e.addEventListener('click',function(){var t=document.getElementById('d-'+e.dataset.detail);var b=document.getElementById('dlg-body');b.innerHTML='';b.appendChild(t.content.cloneNode(true));document.getElementById('dlg').showModal();});});
-function mark(test){document.querySelectorAll('.event').forEach(function(e){var hit=test&&test(e);e.classList.toggle('hit',!!hit);e.classList.toggle('dim',!!test&&!hit);});}
-function pick(id,scroll){var box=document.getElementById('mine');document.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.id===id));});
- if(!id){box.hidden=true;mark(null);history.replaceState(null,'',location.pathname);return;}
- var t=document.getElementById('m-'+id);if(!t)return;box.innerHTML='';box.appendChild(t.content.cloneNode(true));box.hidden=false;
- mark(function(e){return (' '+e.dataset.who+' ').indexOf(' '+id+' ')>=0;});history.replaceState(null,'','#'+id);
- var first=scroll&&document.querySelector('.event.hit');if(first)first.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});}
-document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){var off=c.getAttribute('aria-pressed')==='true';pick(off?null:c.dataset.id,true);try{off?localStorage.removeItem('raid-me'):localStorage.setItem('raid-me',c.dataset.id);}catch(e){}});});
-var WHO=JSON.parse(document.getElementById('who').textContent);
-function find(q){var exact=[],part=[];Object.keys(WHO).forEach(function(k){var t=WHO[k];if(t.indexOf(q)>=0)exact.push(k);else if(t.some(function(x){return x.indexOf(q)>=0;}))part.push(k);});return exact.length?exact:part;}
-function showMany(keys){var box=document.getElementById('mine');box.innerHTML='';keys.forEach(function(k){box.appendChild(document.getElementById('m-'+k).content.cloneNode(true));});box.hidden=!keys.length;
- document.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',String(keys.indexOf(c.dataset.id)>=0));});
- mark(keys.length?function(e){var w=' '+e.dataset.who+' ';return keys.some(function(k){return w.indexOf(' '+k+' ')>=0;});}:null);}
-document.getElementById('q').addEventListener('input',function(ev){var q=ev.target.value.trim().toLowerCase();
- if(!q){pick(null);return;}
- var keys=find(q);if(keys.length===1){pick(keys[0]);try{localStorage.setItem('raid-me',keys[0]);}catch(e){}return;}
- showMany(keys);if(!keys.length){var box=document.getElementById('mine');box.innerHTML='<p>找不到「'+q.replace(/[&<>"']/g,'')+'」，請改用 Discord ID、暱稱或角色名。</p>';box.hidden=false;}});
-var saved=null;try{saved=localStorage.getItem('raid-me');}catch(e){}
-if(location.hash.length>1)pick(location.hash.slice(1));else if(saved&&WHO[saved])pick(saved);
-</script>
+<script type="application/json" id="raid-data">{"week":"2026-12-10","title":"王團班表 12/10 週","rev":"2026-12-12T20:17:17.996Z","showPlayers":true,"bosses":[{"id":"ht","name":"混龍","color":"#1a73e8","duration":60,"capacity":6},{"id":"zak","name":"混炎","color":"#d93025","duration":45,"capacity":6},{"id":"hilla","name":"普希拉","color":"#188038","duration":45,"capacity":6},{"id":"nh","name":"普龍","color":"#e37400","duration":45,"capacity":6},{"id":"pb","name":"皮卡","color":"#8430ce","duration":60,"capacity":6},{"id":"ark","name":"阿卡","color":"#007b83","duration":60,"capacity":6}],"players":{"le":{"name":"Leclerc🧚"},"day":{"name":"小日子🗡️"},"circle":{"name":"圓圓ouo✝️"},"burger":{"name":"幼女養成計畫🐲"},"shiro":{"name":"Shiro瀧🐲"},"black":{"name":"黑爆🐆"},"bolin":{"name":"Bolin📿"},"niuniu":{"name":"妞妞"},"amorous":{"name":"Amorous🦇"},"duck":{"name":"小烤鴨✝️"},"green":{"name":"多綠微糖少冰🐲"},"blue":{"name":"藍莓哥哥"},"chicken":{"name":"雞絲犯🧚"},"p-cabd49bd67ea":{"name":"阿春"},"p-42216cbc89e2":{"name":"俠盜叔叔"},"p-10e394e52c0c":{"name":"朱點正🐲"},"p-2ab30f6196e9":{"name":"槍硬硬DER🌸"},"p-12836e6e7df6":{"name":"阿杜杜杜杜"},"p-9604c1afd686":{"name":"阿銘仔🦇"},"p-0e6d1d5b9ce7":{"name":"Yaaao🌸"},"p-025285b11bf5":{"name":"哎咕咕"},"p-976ee4042ca3":{"name":"悠閒嘉"},"p-bdb39a08ba48":{"name":"鍋鑰承"},"p-772426ce1180":{"name":"聖斑鳩🛡️"}},"chars":{"le-main":{"name":"Leclerc","playerId":"le","role":"main"},"le-alt":{"name":"菖蒲樂樂","playerId":"le","role":"exp"},"day-sword":{"name":"日子劍","playerId":"day","role":"main"},"circle-main":{"name":"圓圓ouo","playerId":"circle","role":"main"},"circle-alt":{"name":"幾霸圓ouo","playerId":"circle","role":"exp"},"burger-main":{"name":"幼女養成計劃","playerId":"burger","role":"main"},"burger-alt":{"name":"o漢堡o","playerId":"burger","role":"exp"},"shiro-main":{"name":"Shiro瀧","playerId":"shiro","role":"main"},"shiro-alt":{"name":"乜shi豹shi瓏乂","playerId":"shiro","role":"main"},"black-main":{"name":"黑爆","playerId":"black","role":"main"},"black-alt":{"name":"黑爆小號","playerId":"black","role":"exp"},"bolin-main":{"name":"Bolin","playerId":"bolin","role":"main"},"bolin-alt":{"name":"楓棠o","playerId":"bolin","role":"exp"},"niuniu-main":{"name":"魔咪妞妞","playerId":"niuniu","role":"main"},"niuniu-alt":{"name":"狂抱妞妞","playerId":"niuniu","role":"exp"},"amorous-main":{"name":"Amorous","playerId":"amorous","role":"main"},"amorous-alt":{"name":"AnonToky0","playerId":"amorous","role":"main"},"duck-main":{"name":"小烤鴨","playerId":"duck","role":"main"},"green-alt":{"name":"多綠","playerId":"green","role":"exp"},"blue-alt":{"name":"藍莓哥哥","playerId":"blue","role":"exp"},"chicken-alt":{"name":"無哀","playerId":"chicken","role":"exp"},"c-d5a8c5f075b7":{"name":"璟墨","playerId":"p-cabd49bd67ea","role":"main"},"c-3e945699eda2":{"name":"斐珂","playerId":"p-cabd49bd67ea","role":"exp"},"c-c63626d03646":{"name":"俠盜叔叔","playerId":"p-42216cbc89e2","role":"main"},"c-2b613e3c3773":{"name":"弓箭叔叔","playerId":"p-42216cbc89e2","role":"exp"},"c-8112402a72c9":{"name":"朱點正","playerId":"p-10e394e52c0c","role":"main"},"c-a89356fb6e1e":{"name":"朱點反","playerId":"p-10e394e52c0c","role":"exp"},"c-9cdbdc45e19b":{"name":"槍硬硬DER","playerId":"p-2ab30f6196e9","role":"main"},"c-129d094ec2c6":{"name":"阿杜杜杜杜","playerId":"p-12836e6e7df6","role":"main"},"c-42a1a54274f7":{"name":"阿銘仔","playerId":"p-9604c1afd686","role":"main"},"c-d7755a25139f":{"name":"Yaaao","playerId":"p-0e6d1d5b9ce7","role":"exp"},"c-208bc9d102aa":{"name":"敲到你會邱","playerId":"p-2ab30f6196e9","role":"main"},"c-284dfac56a93":{"name":"日子幻影","playerId":"day","role":"main"},"c-d17886b7deb0":{"name":"悠閒嘉","playerId":"p-976ee4042ca3","role":"main"},"c-babd0ec30738":{"name":"鍋鑰承","playerId":"p-bdb39a08ba48","role":"main"},"c-568df5b758b4":{"name":"哎咕咕","playerId":"p-025285b11bf5","role":"main"},"c-501f2884-999":{"name":"大腸包大腸","playerId":"burger","role":"exp"},"c-d78c70853d7b":{"name":"月神的布偶貓","playerId":"amorous","role":"main"},"c-5e203cc6866e":{"name":"哇係女劍豪","playerId":"p-9604c1afd686","role":"main"},"c-ebc481b5cb92":{"name":"聖斑鳩","playerId":"p-772426ce1180","role":"exp"},"c-ac3e421e59aa":{"name":"阿杜杜杜杜杜","playerId":"p-12836e6e7df6","role":"exp"},"c-9df24a675d25":{"name":"Amoris","playerId":"amorous","role":"main"}},"who":{"le":{"name":"Leclerc🧚","terms":["leclerc🧚","leclerc","樂樂","1378523661069451365","菖蒲樂樂"]},"day":{"name":"小日子🗡️","terms":["小日子🗡️","小日子","日子","日子劍","日子幻影"]},"circle":{"name":"圓圓ouo✝️","terms":["圓圓ouo✝️","圓圓ouo","圓圓","295217834169204736","幾霸圓ouo"]},"burger":{"name":"幼女養成計畫🐲","terms":["幼女養成計畫🐲","幼女養成計畫","漢堡","556071669068857344","幼女養成計劃","o漢堡o","大腸包大腸"]},"shiro":{"name":"Shiro瀧🐲","terms":["shiro瀧🐲","shiro瀧","shiro","shironi","435385936369680384","乜shi豹shi瓏乂"]},"black":{"name":"黑爆🐆","terms":["黑爆🐆","黑爆","阿爆","354078101266890752","黑爆小號"]},"bolin":{"name":"Bolin📿","terms":["bolin📿","bolin","482954752468975666","楓棠o"]},"niuniu":{"name":"妞妞","terms":["妞妞","魔咪妞妞","狂抱妞妞"]},"amorous":{"name":"Amorous🦇","terms":["amorous🦇","amorous","amoris🦇","amoris","626019591646216202","anontoky0","月神的布偶貓"]},"duck":{"name":"小烤鴨✝️","terms":["小烤鴨✝️","小烤鴨","烤鴨","1383003465424572500"]},"green":{"name":"多綠微糖少冰🐲","terms":["多綠微糖少冰🐲","多綠微糖少冰","多綠","1475771704558227518"]},"blue":{"name":"藍莓哥哥","terms":["藍莓哥哥","749638576584785941"]},"chicken":{"name":"雞絲犯🧚","terms":["雞絲犯🧚","雞絲犯","989134373888593950","無哀"]},"p-cabd49bd67ea":{"name":"阿春","terms":["阿春","璟墨","斐珂"]},"p-42216cbc89e2":{"name":"俠盜叔叔","terms":["俠盜叔叔","弓箭叔叔"]},"p-10e394e52c0c":{"name":"朱點正🐲","terms":["朱點正🐲","朱點正","345275335127990282","朱點反"]},"p-2ab30f6196e9":{"name":"槍硬硬DER🌸","terms":["槍硬硬der🌸","槍硬硬der","1512694626115522675","敲到你會邱"]},"p-12836e6e7df6":{"name":"阿杜杜杜杜","terms":["阿杜杜杜杜","阿杜","870688858541531156","阿杜杜杜杜杜"]},"p-9604c1afd686":{"name":"阿銘仔🦇","terms":["阿銘仔🦇","阿銘仔","1250013435916193858","哇係女劍豪"]},"p-0e6d1d5b9ce7":{"name":"Yaaao🌸","terms":["yaaao🌸","yaaao","1394879008600232036"]},"p-025285b11bf5":{"name":"哎咕咕","terms":["哎咕咕"]},"p-976ee4042ca3":{"name":"悠閒嘉","terms":["悠閒嘉"]},"p-bdb39a08ba48":{"name":"鍋鑰承","terms":["鍋鑰承"]},"p-772426ce1180":{"name":"聖斑鳩🛡️","terms":["聖斑鳩🛡️","聖斑鳩","811960755611238410"]}},"groups":[{"id":"auto-bf0bb1af93d8","bossId":"ht","date":"2026-12-12","time":"21:45","duration":60,"capacity":6,"title":"自動第1團","assignments":[{"characterId":"c-ac3e421e59aa","role":"exp"},{"characterId":"le-main","role":"main"},{"characterId":"bolin-alt","role":"exp"},{"characterId":"c-d7755a25139f","role":"exp"}]},{"id":"auto-e5d8c8c07e87","bossId":"ht","date":"2026-12-13","time":"14:00","duration":60,"capacity":6,"title":"自動第2團","assignments":[{"characterId":"c-129d094ec2c6","role":"main"},{"characterId":"c-501f2884-999","role":"exp"},{"characterId":"shiro-main","role":"main"},{"characterId":"c-ebc481b5cb92","role":"exp"}]},{"id":"auto-aca49e8a7cb0","bossId":"ht","date":"2026-12-12","time":"14:00","duration":60,"capacity":6,"title":"自動第3團","assignments":[{"characterId":"black-main","role":"main"},{"characterId":"chicken-alt","role":"main"},{"characterId":"burger-alt","role":"exp"},{"characterId":"c-208bc9d102aa","role":"exp"}]},{"id":"auto-55f9b4ff4f29","bossId":"zak","date":"2026-12-11","time":"20:00","duration":30,"capacity":6,"title":"自動第1團","assignments":[{"characterId":"c-129d094ec2c6","role":"main"},{"characterId":"c-9df24a675d25","role":"main"},{"characterId":"green-alt","role":"exp"},{"characterId":"bolin-alt","role":"exp"}]},{"id":"auto-942662ce98b5","bossId":"zak","date":"2026-12-13","time":"20:45","duration":45,"capacity":6,"title":"自動第2團","assignments":[{"characterId":"le-main","role":"main"},{"characterId":"c-d7755a25139f","role":"exp"},{"characterId":"c-d78c70853d7b","role":"exp"}]},{"id":"auto-3e160bc80998","bossId":"zak","date":"2026-12-15","time":"22:00","duration":45,"capacity":6,"title":"自動第4團","assignments":[{"characterId":"c-5e203cc6866e","role":"exp"},{"characterId":"chicken-alt","role":"main"},{"characterId":"black-main","role":"main"},{"characterId":"burger-alt","role":"exp"}]},{"id":"auto-fe991608aa0a","bossId":"zak","date":"2026-12-11","time":"23:25","duration":45,"capacity":6,"title":"自動第5團","assignments":[{"characterId":"le-alt","role":"main"},{"characterId":"circle-main","role":"main"},{"characterId":"c-208bc9d102aa","role":"exp"},{"characterId":"bolin-main","role":"main"},{"characterId":"c-501f2884-999","role":"exp"}]},{"id":"auto-452b0f37d4b5","bossId":"zak","date":"2026-12-14","time":"23:00","duration":45,"capacity":6,"title":"自動第6團","assignments":[{"characterId":"c-42a1a54274f7","role":"main"},{"characterId":"burger-main","role":"main"},{"characterId":"duck-main","role":"main"},{"characterId":"c-ebc481b5cb92","role":"exp"}]},{"id":"auto-6cdeb7c480e1","bossId":"hilla","date":"2026-12-12","time":"21:00","duration":45,"capacity":6,"title":"自動第1團","assignments":[{"characterId":"chicken-alt","role":"main"},{"characterId":"green-alt","role":"exp"},{"characterId":"c-8112402a72c9","role":"main"},{"characterId":"bolin-alt","role":"exp"}]},{"id":"auto-94da1654cd79","bossId":"hilla","date":"2026-12-13","time":"20:00","duration":45,"capacity":6,"title":"自動第2團","assignments":[{"characterId":"c-129d094ec2c6","role":"main"},{"characterId":"c-ebc481b5cb92","role":"exp"},{"characterId":"c-42a1a54274f7","role":"main"}]},{"id":"auto-782ea3302ad5","bossId":"hilla","date":"2026-12-12","time":"15:45","duration":45,"capacity":6,"title":"自動第4團","assignments":[{"characterId":"black-main","role":"main"},{"characterId":"amorous-main","role":"main"},{"characterId":"c-ac3e421e59aa","role":"exp"}]},{"id":"auto-a8451e67b237","bossId":"hilla","date":"2026-12-15","time":"22:45","duration":45,"capacity":6,"title":"自動第5團","assignments":[{"characterId":"black-alt","role":"exp"},{"characterId":"burger-main","role":"main"},{"characterId":"c-5e203cc6866e","role":"exp"},{"characterId":"bolin-main","role":"main"}]},{"id":"auto-cdf874576067","bossId":"hilla","date":"2026-12-13","time":"20:00","duration":45,"capacity":6,"title":"自動第6團","assignments":[{"characterId":"le-main","role":"main"},{"characterId":"c-d7755a25139f","role":"exp"},{"characterId":"c-501f2884-999","role":"exp"}]},{"id":"auto-703884ea2f9e","bossId":"nh","date":"2026-12-12","time":"21:00","duration":45,"capacity":6,"title":"自動第1團","assignments":[{"characterId":"c-5e203cc6866e","role":"exp"},{"characterId":"burger-main","role":"main"},{"characterId":"c-d78c70853d7b","role":"exp"}]},{"id":"auto-a4342ebae9ad","bossId":"nh","date":"2026-12-12","time":"22:45","duration":45,"capacity":6,"title":"自動第2團","assignments":[{"characterId":"le-main","role":"main"},{"characterId":"c-d7755a25139f","role":"exp"},{"characterId":"green-alt","role":"exp"}]},{"id":"auto-e0bec07da65c","bossId":"nh","date":"2026-12-12","time":"21:00","duration":45,"capacity":6,"title":"自動第3團","assignments":[{"characterId":"circle-main","role":"main"},{"characterId":"le-alt","role":"main"}]},{"id":"auto-fcbd6d3a2061","bossId":"nh","date":"2026-12-13","time":"15:00","duration":45,"capacity":6,"title":"自動第4團","assignments":[{"characterId":"c-129d094ec2c6","role":"main"},{"characterId":"c-ebc481b5cb92","role":"exp"},{"characterId":"c-42a1a54274f7","role":"main"},{"characterId":"c-501f2884-999","role":"exp"}]},{"id":"auto-bdab6cc24c3a","bossId":"nh","date":"2026-12-12","time":"20:00","duration":45,"capacity":6,"title":"自動第5團","assignments":[{"characterId":"c-ac3e421e59aa","role":"exp"},{"characterId":"circle-alt","role":"main"},{"characterId":"amorous-main","role":"main"}]},{"id":"g-aa6dd75e-731","bossId":"ht","date":"2026-12-12","time":"20:00","duration":60,"capacity":6,"title":"第4團","assignments":[{"characterId":"le-alt","role":"main"},{"characterId":"burger-main","role":"main"},{"characterId":"bolin-main","role":"main"}]},{"id":"g-f591e445-b52","bossId":"nh","date":"2026-12-12","time":"15:00","duration":45,"capacity":6,"title":"第5團","assignments":[{"characterId":"black-main","role":"main"},{"characterId":"burger-alt","role":"exp"},{"characterId":"chicken-alt","role":"main"},{"characterId":"c-208bc9d102aa","role":"exp"}]},{"id":"g-efc90801-e91","bossId":"hilla","date":"2026-12-11","time":"20:30","duration":45,"capacity":6,"title":"第7團","assignments":[{"characterId":"circle-alt","role":"main"},{"characterId":"le-alt","role":"main"},{"characterId":"c-d78c70853d7b","role":"exp"},{"characterId":"burger-alt","role":"exp"}]}]}</script>
+<script>(function raidRuntime(win) {
+  var doc = win.document;
+  var template = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+  var D = JSON.parse(doc.getElementById("raid-data").textContent);
+  var editing = /[?&]edit(=|&|$)/.test(win.location.search);
+  if (editing) doc.body.classList.add("editing");
+  var WD = "\u65E5\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D";
+  var hourPx = 64, dayMs = 864e5;
+  var undo = [], selected = null, meKeys = [], dirty = false, query = "";
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function(c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function shift(date, n) {
+    return new Date(Date.parse(date + "T00:00:00Z") + n * dayMs).toISOString().slice(0, 10);
+  }
+  function minutesOf(t) {
+    return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  }
+  function clock(m) {
+    m = (m % 1440 + 1440) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  }
+  function slot(g) {
+    var m = minutesOf(g.time);
+    return m < 360 ? { day: shift(g.date, -1), start: m + 1440 } : { day: g.date, start: m };
+  }
+  function setSlot(g, day, start2) {
+    if (start2 >= 1440) {
+      g.date = shift(day, 1);
+      g.time = clock(start2 - 1440);
+    } else {
+      g.date = day;
+      g.time = clock(start2);
+    }
+  }
+  function dayLabel(day) {
+    var d = /* @__PURE__ */ new Date(day + "T00:00:00Z");
+    return d.getUTCMonth() + 1 + "/" + d.getUTCDate() + "\uFF08" + WD[d.getUTCDay()] + "\uFF09";
+  }
+  function boss(id) {
+    for (var i = 0; i < D.bosses.length; i++) if (D.bosses[i].id === id) return D.bosses[i];
+    return { id, name: id, color: "#5f6368", duration: 60 };
+  }
+  function ch(id) {
+    return D.chars[id] || { name: id, playerId: "", role: "exp" };
+  }
+  function who(cid) {
+    return D.showPlayers ? ch(cid).playerId || cid : cid;
+  }
+  function whoName(key) {
+    return D.who[key] && D.who[key].name || key;
+  }
+  function byId(id) {
+    for (var i = 0; i < D.groups.length; i++) if (D.groups[i].id === id) return D.groups[i];
+    return null;
+  }
+  function visible() {
+    return D.groups.filter(function(g) {
+      return editing || g.assignments.length;
+    });
+  }
+  function snapshot() {
+    undo.push(JSON.stringify(D.groups));
+    if (undo.length > 100) undo.shift();
+    dirty = true;
+  }
+  function issues() {
+    var list = [], bad = {}, gs = D.groups.filter(function(g) {
+      return g.assignments.length;
+    });
+    var spans = gs.map(function(g) {
+      var s = slot(g);
+      return { g, day: s.day, start: s.start, end: s.start + g.duration };
+    });
+    var seen = {};
+    spans.forEach(function(a) {
+      if (a.g.assignments.length > a.g.capacity) {
+        list.push(boss(a.g.bossId).name + " " + dayLabel(a.day) + clock(a.start) + " \u8D85\u904E\u4EBA\u6578\u4E0A\u9650\uFF08" + a.g.assignments.length + "\uFF0F" + a.g.capacity + "\uFF09");
+        bad[a.g.id] = 1;
+      }
+      if (!a.g.assignments.some(function(x) {
+        return x.role === "main";
+      })) {
+        list.push(boss(a.g.bossId).name + " " + dayLabel(a.day) + clock(a.start) + " \u6C92\u6709\u6253\u624B");
+        bad[a.g.id] = 1;
+      }
+      a.g.assignments.forEach(function(x) {
+        var k = x.characterId + "|" + a.g.bossId;
+        (seen[k] = seen[k] || []).push(a);
+      });
+      var own = {};
+      a.g.assignments.forEach(function(x) {
+        var p = ch(x.characterId).playerId || x.characterId;
+        own[p] = (own[p] || 0) + 1;
+      });
+      Object.keys(own).forEach(function(p) {
+        if (own[p] > 1) {
+          list.push((D.players[p] && D.players[p].name || "\u540C\u4E00\u4F4D\u73A9\u5BB6") + " \u5728 " + boss(a.g.bossId).name + " " + dayLabel(a.day) + clock(a.start) + " \u540C\u4E00\u5834\u6392\u4E86 " + own[p] + " \u96BB\u89D2\u8272");
+          bad[a.g.id] = 1;
+        }
+      });
+    });
+    Object.keys(seen).forEach(function(k) {
+      if (seen[k].length > 1) {
+        var cid = k.split("|")[0];
+        list.push(ch(cid).name + " \u672C\u9031\u6392\u4E86 " + seen[k].length + " \u6B21" + boss(seen[k][0].g.bossId).name);
+        seen[k].forEach(function(a) {
+          bad[a.g.id] = 1;
+        });
+      }
+    });
+    var players = {};
+    spans.forEach(function(a) {
+      a.g.assignments.forEach(function(x) {
+        var p = ch(x.characterId).playerId || x.characterId;
+        (players[p] = players[p] || []).push(a);
+      });
+    });
+    Object.keys(players).forEach(function(p) {
+      var xs = players[p].slice().sort(function(a2, b2) {
+        return a2.day.localeCompare(b2.day) || a2.start - b2.start;
+      });
+      for (var i = 0; i < xs.length; i++) for (var j = i + 1; j < xs.length; j++) {
+        var a = xs[i], b = xs[j];
+        if (a.g === b.g) continue;
+        var as = Date.parse(a.day + "T00:00:00Z") / 6e4 + a.start, bs = Date.parse(b.day + "T00:00:00Z") / 6e4 + b.start;
+        if (as < bs + b.g.duration && bs < as + a.g.duration) {
+          list.push((D.players[p] && D.players[p].name || ch(a.g.assignments[0].characterId).name) + " \u649E\u5834\uFF1A" + boss(a.g.bossId).name + " " + dayLabel(a.day) + clock(a.start) + " \u8207 " + boss(b.g.bossId).name + " " + clock(b.start));
+          bad[a.g.id] = 1;
+          bad[b.g.id] = 1;
+        }
+      }
+    });
+    return { list, bad };
+  }
+  function layout(gs) {
+    var blocks = gs.map(function(g) {
+      var s = slot(g);
+      return { g, day: s.day, start: s.start, end: s.start + g.duration, lane: 0, lanes: 1 };
+    });
+    for (var d = 0; d < 7; d++) {
+      var day = shift(D.week, d);
+      var sorted = blocks.filter(function(b) {
+        return b.day === day;
+      }).sort(function(a, b) {
+        return a.start - b.start || a.end - b.end || a.g.id.localeCompare(b.g.id);
+      });
+      var cluster = [], end = -1;
+      var finish = function() {
+        var ends = [];
+        cluster.forEach(function(b) {
+          var lane = ends.findIndex(function(e) {
+            return e <= b.start;
+          });
+          if (lane < 0) lane = ends.length;
+          ends[lane] = b.end;
+          b.lane = lane;
+        });
+        cluster.forEach(function(b) {
+          b.lanes = ends.length;
+        });
+        cluster = [];
+      };
+      sorted.forEach(function(b) {
+        if (b.start >= end) {
+          finish();
+          end = -1;
+        }
+        cluster.push(b);
+        end = Math.max(end, b.end);
+      });
+      finish();
+    }
+    return blocks;
+  }
+  function rows(key) {
+    var out = [];
+    layout(D.groups.filter(function(g) {
+      return g.assignments.length;
+    })).sort(function(a, b) {
+      return a.day.localeCompare(b.day) || a.start - b.start;
+    }).forEach(function(b) {
+      b.g.assignments.forEach(function(x) {
+        if (who(x.characterId) !== key) return;
+        out.push("<li><time>" + dayLabel(b.day) + clock(b.start) + "\u2013" + clock(b.end) + '</time> <i style="background:' + boss(b.g.bossId).color + '"></i>' + esc(boss(b.g.bossId).name) + " \xB7 " + esc(ch(x.characterId).name) + "\uFF08" + (x.role === "main" ? "\u6253\u624B" : "\u5C0F\u865F") + "\uFF09</li>");
+      });
+    });
+    return out;
+  }
+  function render() {
+    var gs = visible(), blocks = layout(gs), check = issues();
+    var first = blocks.length ? Math.floor(Math.min.apply(null, blocks.map(function(b) {
+      return b.start;
+    })) / 60) : 20;
+    var last = blocks.length ? Math.ceil(Math.max.apply(null, blocks.map(function(b) {
+      return b.end;
+    })) / 60) : 24;
+    if (editing) {
+      first = Math.min(first, 12);
+      last = Math.max(last, 26);
+    }
+    var hours = Math.max(1, last - first);
+    var counts = {};
+    D.groups.forEach(function(g) {
+      g.assignments.forEach(function(x) {
+        var k = who(x.characterId);
+        counts[k] = (counts[k] || 0) + 1;
+      });
+    });
+    var keys = Object.keys(counts).sort(function(a, b) {
+      return whoName(a).localeCompare(whoName(b), "zh-Hant");
+    });
+    doc.getElementById("chips").innerHTML = keys.map(function(k) {
+      return '<button class="chip" data-id="' + esc(k) + '" aria-pressed="' + (meKeys.indexOf(k) >= 0) + '">' + esc(whoName(k)) + " <small>" + counts[k] + "</small></button>";
+    }).join("");
+    var mine = doc.getElementById("mine");
+    if (meKeys.length) {
+      mine.hidden = false;
+      mine.innerHTML = meKeys.map(function(k) {
+        var r = rows(k);
+        return "<h2>" + esc(whoName(k)) + " \u7684\u5834\u6B21\uFF08" + r.length + "\uFF09</h2><ul>" + r.join("") + "</ul>";
+      }).join("");
+    } else if (query) {
+      mine.hidden = false;
+      mine.innerHTML = "<p>\u627E\u4E0D\u5230\u300C" + esc(query) + "\u300D\uFF0C\u8ACB\u6539\u7528 Discord ID\u3001\u66B1\u7A31\u6216\u89D2\u8272\u540D\u3002</p>";
+    } else {
+      mine.hidden = true;
+      mine.innerHTML = "";
+    }
+    doc.getElementById("legend").innerHTML = D.bosses.filter(function(b) {
+      return gs.some(function(g) {
+        return g.bossId === b.id;
+      });
+    }).map(function(b) {
+      return '<span><i style="background:' + b.color + '"></i>' + esc(b.name) + "</span>";
+    }).join("");
+    var axis = "";
+    for (var i = 0; i < hours; i++) axis += '<div style="height:' + hourPx + 'px"><span>' + clock((first + i) * 60) + "</span></div>";
+    var cols = "";
+    for (var d = 0; d < 7; d++) {
+      var day = shift(D.week, d), dt = /* @__PURE__ */ new Date(day + "T00:00:00Z");
+      var events = blocks.filter(function(b) {
+        return b.day === day;
+      }).map(function(b) {
+        var g = b.g, top = (b.start - first * 60) / 60 * hourPx, height = Math.max(22, (b.end - b.start) / 60 * hourPx - 2), width = 100 / b.lanes;
+        var mains = g.assignments.filter(function(x) {
+          return x.role === "main";
+        }).map(function(x) {
+          return esc(ch(x.characterId).name);
+        });
+        var alts = g.assignments.filter(function(x) {
+          return x.role !== "main";
+        }).map(function(x) {
+          return esc(ch(x.characterId).name);
+        });
+        var hit = meKeys.length && g.assignments.some(function(x) {
+          return meKeys.indexOf(who(x.characterId)) >= 0;
+        });
+        var cls = "event" + (hit ? " hit" : meKeys.length ? " dim" : "") + (check.bad[g.id] && editing ? " warn" : "") + (selected === g.id ? " sel" : "") + (g.assignments.length ? "" : " empty");
+        return '<div role="button" tabindex="0" class="' + cls + '" data-g="' + esc(g.id) + '" style="top:' + top + "px;height:" + height + "px;left:calc(" + b.lane * width + "% + 2px);width:calc(" + width + "% - 4px);--c:" + boss(g.bossId).color + '"><b>' + esc(boss(g.bossId).name) + "</b><span>" + clock(b.start) + "\u2013" + clock(b.end) + '</span><span class="names">' + mains.join("\u3001") + (alts.length ? " \uFF0B " + alts.join("\u3001") : "") + "</span></div>";
+      }).join("");
+      cols += '<div class="col"><div class="head"><span>\u9031' + WD[dt.getUTCDay()] + "</span><strong>" + (dt.getUTCMonth() + 1) + "/" + dt.getUTCDate() + '</strong></div><div class="cells" data-day="' + day + '" style="height:' + hours * hourPx + 'px">' + events + "</div></div>";
+    }
+    var grid2 = doc.getElementById("grid");
+    grid2.innerHTML = '<div class="axis">' + axis + "</div>" + cols;
+    grid2.dataset.first = String(first);
+    doc.getElementById("count").textContent = String(D.groups.filter(function(g) {
+      return g.assignments.length;
+    }).length);
+    if (editing) renderEditor(check);
+  }
+  function pick(keys, scroll) {
+    meKeys = keys;
+    render();
+    if (keys.length === 1) {
+      try {
+        win.history.replaceState(null, "", win.location.pathname + win.location.search + "#" + encodeURIComponent(keys[0]));
+      } catch (e) {
+      }
+    } else {
+      try {
+        win.history.replaceState(null, "", win.location.pathname + win.location.search);
+      } catch (e) {
+      }
+    }
+    if (scroll) {
+      var f = doc.querySelector(".event.hit");
+      if (f && f.scrollIntoView) f.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+    }
+  }
+  function find(q) {
+    var exact = [], part = [];
+    Object.keys(D.who).forEach(function(k) {
+      var t = D.who[k].terms;
+      if (t.indexOf(q) >= 0) exact.push(k);
+      else if (t.some(function(x) {
+        return x.indexOf(q) >= 0;
+      })) part.push(k);
+    });
+    return exact.length ? exact : part;
+  }
+  function remember(k) {
+    try {
+      k ? win.localStorage.setItem("raid-me", k) : win.localStorage.removeItem("raid-me");
+    } catch (e) {
+    }
+  }
+  doc.getElementById("chips").addEventListener("click", function(e) {
+    var c = e.target.closest(".chip");
+    if (!c) return;
+    query = "";
+    doc.getElementById("q").value = "";
+    if (meKeys.length === 1 && meKeys[0] === c.dataset.id) {
+      remember(null);
+      pick([]);
+    } else {
+      remember(c.dataset.id);
+      pick([c.dataset.id], true);
+    }
+  });
+  doc.getElementById("q").addEventListener("input", function(e) {
+    query = e.target.value.trim().toLowerCase();
+    if (!query) {
+      pick([]);
+      return;
+    }
+    var k = find(query);
+    if (k.length === 1) remember(k[0]);
+    pick(k);
+  });
+  function showDetail(g) {
+    var s = slot(g);
+    var list = function(role) {
+      var xs = g.assignments.filter(function(x) {
+        return x.role === "main" === (role === "main");
+      });
+      return xs.length ? xs.map(function(x) {
+        var c = ch(x.characterId), p = D.players[c.playerId];
+        return "<li>" + esc(c.name) + (D.showPlayers && p ? "<small>\uFF08" + esc(p.name) + "\uFF09</small>" : "") + "</li>";
+      }).join("") : "<li>" + (role === "main" ? "\u672A\u5B89\u6392" : "\u7121") + "</li>";
+    };
+    doc.getElementById("dlg-body").innerHTML = '<h2 style="--c:' + boss(g.bossId).color + '">' + esc(boss(g.bossId).name) + "</h2><p>" + dayLabel(s.day) + clock(s.start) + "\u2013" + clock(s.start + g.duration) + (s.start >= 1440 ? "\uFF08\u8DE8\u65E5\uFF09" : "") + "</p><h3>\u6253\u624B\uFF08" + g.assignments.filter(function(x) {
+      return x.role === "main";
+    }).length + "\uFF09</h3><ul>" + list("main") + "</ul><h3>\u5C0F\u865F\uFF08" + g.assignments.filter(function(x) {
+      return x.role !== "main";
+    }).length + "\uFF09</h3><ul>" + list("exp") + "</ul>";
+    var dl = doc.getElementById("dlg");
+    if (dl.showModal) dl.showModal();
+    else dl.setAttribute("open", "");
+  }
+  var grid = doc.getElementById("grid");
+  grid.addEventListener("click", function(e) {
+    var ev = e.target.closest(".event");
+    if (!ev || dragMoved) return;
+    var g = byId(ev.dataset.g);
+    if (!g) return;
+    if (editing) {
+      selected = g.id;
+      render();
+    } else showDetail(g);
+  });
+  grid.addEventListener("keydown", function(e) {
+    if (e.key !== "Enter") return;
+    var ev = e.target.closest(".event");
+    if (ev) ev.click();
+  });
+  var dragMoved = false;
+  function minuteAt(cells, y) {
+    var r = cells.getBoundingClientRect();
+    return Number(doc.getElementById("grid").dataset.first) * 60 + (y - r.top) / hourPx * 60;
+  }
+  function cellsAt(x, y) {
+    var el = doc.elementFromPoint ? doc.elementFromPoint(x, y) : null;
+    return el && el.closest ? el.closest(".cells") : null;
+  }
+  if (editing) {
+    grid.addEventListener("pointerdown", function(e) {
+      var ev = e.target.closest(".event");
+      if (!ev || e.button > 0) return;
+      var g = byId(ev.dataset.g);
+      if (!g) return;
+      var cells = ev.closest(".cells");
+      var s = slot(g);
+      var offset = minuteAt(cells, e.clientY) - s.start, x0 = e.clientX, y0 = e.clientY;
+      dragMoved = false;
+      function move(m) {
+        var dx = m.clientX - x0, dy = m.clientY - y0;
+        if (!dragMoved && Math.abs(dx) + Math.abs(dy) < 6) return;
+        dragMoved = true;
+        ev.style.transform = "translate(" + dx + "px," + dy + "px)";
+        ev.style.zIndex = "5";
+        ev.style.opacity = ".85";
+      }
+      function up(m) {
+        win.removeEventListener("pointermove", move);
+        win.removeEventListener("pointerup", up);
+        if (!dragMoved) return;
+        ev.style.transform = "";
+        var target2 = cellsAt(m.clientX, m.clientY);
+        if (target2) {
+          var start2 = Math.round((minuteAt(target2, m.clientY) - offset) / 5) * 5;
+          if (start2 >= 360 && start2 < 1800) {
+            snapshot();
+            setSlot(g, target2.dataset.day, start2);
+            selected = g.id;
+          }
+        }
+        render();
+        setTimeout(function() {
+          dragMoved = false;
+        }, 0);
+      }
+      win.addEventListener("pointermove", move);
+      win.addEventListener("pointerup", up);
+    });
+    grid.addEventListener("dragover", function(e) {
+      if (e.target.closest(".event")) {
+        e.preventDefault();
+      }
+    });
+    grid.addEventListener("drop", function(e) {
+      var ev = e.target.closest(".event");
+      if (!ev) return;
+      e.preventDefault();
+      var data = (e.dataTransfer.getData("text/plain") || "").split("|");
+      moveMember(data[0], data[1], ev.dataset.g);
+    });
+  }
+  function moveMember(fromId, cid, toId) {
+    var from = byId(fromId), to = byId(toId);
+    if (!from || !to || from === to) return;
+    var i = from.assignments.findIndex(function(x) {
+      return x.characterId === cid;
+    });
+    if (i < 0) return;
+    snapshot();
+    var a = from.assignments.splice(i, 1)[0];
+    to.assignments.push(a);
+    selected = to.id;
+    render();
+  }
+  function renderEditor(check) {
+    var bar = doc.getElementById("editor");
+    bar.hidden = false;
+    var g = selected && byId(selected);
+    var opts = D.groups.slice().sort(function(a, b) {
+      var x = slot(a), y = slot(b);
+      return x.day.localeCompare(y.day) || x.start - y.start;
+    }).map(function(h) {
+      var s2 = slot(h);
+      return '<option value="' + esc(h.id) + '">' + dayLabel(s2.day) + clock(s2.start) + " " + esc(boss(h.bossId).name) + "\uFF08" + h.assignments.length + "\u4EBA\uFF09</option>";
+    }).join("");
+    var charOpts = "";
+    var byPlayer = {};
+    Object.keys(D.chars).forEach(function(cid) {
+      var c = D.chars[cid];
+      (byPlayer[c.playerId] = byPlayer[c.playerId] || []).push(cid);
+    });
+    Object.keys(byPlayer).sort(function(a, b) {
+      return ((D.players[a] || {}).name || a).localeCompare((D.players[b] || {}).name || b, "zh-Hant");
+    }).forEach(function(p) {
+      charOpts += '<optgroup label="' + esc((D.players[p] || {}).name || p) + '">' + byPlayer[p].map(function(cid) {
+        return '<option value="' + esc(cid) + '">' + esc(D.chars[cid].name) + (D.chars[cid].role === "main" ? "\uFF08\u6253\u624B\uFF09" : "\uFF08\u5C0F\u865F\uFF09") + "</option>";
+      }).join("") + "</optgroup>";
+    });
+    var days = "";
+    for (var d = 0; d < 7; d++) {
+      var day = shift(D.week, d);
+      days += '<option value="' + day + '">' + dayLabel(day) + "</option>";
+    }
+    var html = '<div class="tools"><strong>\u7DE8\u8F2F\u6A21\u5F0F</strong><button data-act="undo" ' + (undo.length ? "" : "disabled") + '>\u5FA9\u539F</button><button data-act="new">\u65B0\u589E\u5834\u6B21</button><button data-act="save" class="primary">' + (dirty ? "\u5132\u5B58\u5230\u7DB2\u7AD9" : "\u5DF2\u662F\u6700\u65B0") + '</button><button data-act="download">\u4E0B\u8F09 index.html</button><button data-act="token">GitHub \u8A2D\u5B9A</button><span id="status">' + esc(saveStatus) + "</span></div>";
+    html += check.list.length ? '<div class="warns"><b>\u9700\u8981\u6CE8\u610F\uFF08' + check.list.length + "\uFF09</b><ul>" + check.list.map(function(t) {
+      return "<li>" + esc(t) + "</li>";
+    }).join("") + "</ul></div>" : '<div class="ok">\u6C92\u6709\u649E\u5834\u3001\u91CD\u8907\u6216\u8D85\u904E\u4EBA\u6578\u3002</div>';
+    if (g) {
+      var s = slot(g);
+      html += '<div class="panel"><h2 style="--c:' + boss(g.bossId).color + '">' + esc(boss(g.bossId).name) + " <small>" + dayLabel(s.day) + clock(s.start) + "\u2013" + clock(s.start + g.duration) + '</small></h2><div class="row"><label>\u65E5\u671F<select data-field="day">' + days + '</select></label><label>\u958B\u59CB<input type="time" step="300" data-field="time" value="' + clock(s.start) + '"></label><label>\u738B<select data-field="boss">' + D.bosses.map(function(b) {
+        return '<option value="' + esc(b.id) + '"' + (b.id === g.bossId ? " selected" : "") + ">" + esc(b.name) + "</option>";
+      }).join("") + '</select></label></div><p class="hint">\u628A\u4EBA\u62D6\u5230\u65E5\u66C6\u4E0A\u7684\u5176\u4ED6\u5834\u6B21\u5373\u53EF\u63DB\u5718\uFF1B\u624B\u6A5F\u8ACB\u7528\u300C\u79FB\u5230\u300D\u3002\u62D6\u6574\u500B\u5834\u6B21\u53EF\u6539\u6642\u9593\u3002</p><ul class="members">' + g.assignments.map(function(x) {
+        var c = ch(x.characterId), p = D.players[c.playerId];
+        return '<li draggable="true" data-cid="' + esc(x.characterId) + '"><span class="grip">\u22EE\u22EE</span><span class="who"><b>' + esc(c.name) + "</b>" + (p ? "<small>" + esc(p.name) + "</small>" : "") + '</span><button data-act="role" data-cid="' + esc(x.characterId) + '">' + (x.role === "main" ? "\u6253\u624B" : "\u5C0F\u865F") + '</button><select data-act="moveto" data-cid="' + esc(x.characterId) + '"><option value="">\u79FB\u5230\u2026</option>' + opts + '</select><button data-act="remove" data-cid="' + esc(x.characterId) + '" aria-label="\u79FB\u9664">\u2715</button></li>';
+      }).join("") + '</ul><div class="row"><select id="add-char">' + charOpts + '</select><select id="add-role"><option value="main">\u6253\u624B</option><option value="exp">\u5C0F\u865F</option></select><button data-act="add">\u52A0\u5165</button></div><div class="row"><button data-act="clear">\u6E05\u7A7A\u9019\u5834</button><button data-act="close">\u95DC\u9589</button></div></div>';
+    } else html += '<p class="hint">\u9EDE\u65E5\u66C6\u4E0A\u7684\u5834\u6B21\u958B\u59CB\u7DE8\u8F2F\uFF1B\u62D6\u6574\u500B\u5834\u6B21\u53EF\u6539\u65E5\u671F\u8207\u6642\u9593\u3002</p>';
+    bar.innerHTML = html;
+    if (g) {
+      bar.querySelector("[data-field=day]").value = slot(g).day;
+    }
+  }
+  var saveStatus = "";
+  function token() {
+    try {
+      return win.localStorage.getItem("raid-gh-token") || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function target() {
+    var r = D.repo || {};
+    var host = win.location.hostname, m = /^([^.]+)\.github\.io$/i.exec(host);
+    var owner = r.owner || m && m[1], repo = r.repo || m && host.toLowerCase();
+    var path = r.path || win.location.pathname.replace(/^\//, "").replace(/(^|\/)$/, "$1index.html") || "index.html";
+    return owner && repo ? { owner, repo, path } : null;
+  }
+  function pageHtml() {
+    var rev = (/* @__PURE__ */ new Date()).toISOString();
+    var data = JSON.stringify(Object.assign({}, D, { rev })).replace(/</g, "\\u003c");
+    return { rev, html: template.replace(/(<script type="application\/json" id="raid-data">)[\s\S]*?(<\/script>)/, function(_, a, b) {
+      return a + data + b;
+    }) };
+  }
+  function b64(text) {
+    var bytes = new TextEncoder().encode(text), s = "";
+    for (var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, i, i + 8192));
+    return win.btoa(s);
+  }
+  function unb64(text) {
+    var bin = win.atob(text.replace(/\n/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function setStatus(t) {
+    saveStatus = t;
+    var el = doc.getElementById("status");
+    if (el) el.textContent = t;
+  }
+  function save(force) {
+    var t = target(), tk = token();
+    if (!t) {
+      setStatus("\u9019\u500B\u7DB2\u5740\u4E0D\u662F github.io\uFF0C\u8ACB\u6539\u7528\u300C\u4E0B\u8F09 index.html\u300D\u3002");
+      return;
+    }
+    if (!tk) {
+      askToken();
+      return;
+    }
+    var api = "https://api.github.com/repos/" + t.owner + "/" + t.repo + "/contents/" + t.path.split("/").map(encodeURIComponent).join("/");
+    var headers = { "Authorization": "Bearer " + tk, "Accept": "application/vnd.github+json" };
+    setStatus("\u5132\u5B58\u4E2D\u2026");
+    win.fetch(api, { headers, cache: "no-store" }).then(function(r) {
+      if (!r.ok) throw new Error(r.status === 404 ? "\u627E\u4E0D\u5230\u6A94\u6848\u6216 token \u6C92\u6709\u9019\u500B repo \u7684\u6B0A\u9650" : r.status === 401 ? "token \u7121\u6548\u6216\u5DF2\u904E\u671F" : "\u8B80\u53D6\u5931\u6557\uFF08" + r.status + "\uFF09");
+      return r.json();
+    }).then(function(file) {
+      var remote = /<script type="application\/json" id="raid-data">([\s\S]*?)<\/script>/.exec(unb64(file.content || ""));
+      var remoteRev = remote ? JSON.parse(remote[1]).rev : null;
+      if (!force && remoteRev && remoteRev !== D.rev) {
+        setStatus("\u7DB2\u7AD9\u4E0A\u7684\u73ED\u8868\u5728\u4F60\u6253\u958B\u5F8C\u88AB\u6539\u904E\u3002");
+        if (win.confirm("\u7DB2\u7AD9\u4E0A\u7684\u73ED\u8868\u5728\u4F60\u6253\u958B\u9019\u9801\u4E4B\u5F8C\u88AB\u5225\u4EBA\u6539\u904E\u3002\u4ECD\u8981\u7528\u4F60\u7684\u7248\u672C\u8986\u84CB\u55CE\uFF1F\uFF08\u53D6\u6D88\u5F8C\u8ACB\u91CD\u65B0\u6574\u7406\u518D\u6539\uFF09")) save(true);
+        return;
+      }
+      var page = pageHtml();
+      return win.fetch(api, { method: "PUT", headers, body: JSON.stringify({ message: "Update raid schedule", content: b64(page.html), sha: file.sha }) }).then(function(r) {
+        if (!r.ok) throw new Error(r.status === 409 ? "\u6A94\u6848\u525B\u88AB\u66F4\u65B0\uFF0C\u8ACB\u91CD\u65B0\u6574\u7406\u5F8C\u518D\u5B58" : "\u5132\u5B58\u5931\u6557\uFF08" + r.status + "\uFF09");
+        D.rev = page.rev;
+        dirty = false;
+        undo = [];
+        render();
+        setStatus("\u5DF2\u5132\u5B58\uFF0C\u7D04 1 \u5206\u9418\u5F8C\u5927\u5BB6\u91CD\u65B0\u6574\u7406\u5C31\u6703\u770B\u5230\u3002");
+      });
+    }).catch(function(e) {
+      setStatus("\u6C92\u6709\u5B58\u6210\u529F\uFF1A" + e.message);
+    });
+  }
+  function askToken() {
+    var v = win.prompt("\u8CBC\u4E0A GitHub token\uFF08\u53EA\u9700\u8981\u9019\u500B repo \u7684 Contents \u8B80\u5BEB\u6B0A\u9650\uFF09\u3002\u53EA\u6703\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u7684\u700F\u89BD\u5668\u88E1\u3002\u6E05\u7A7A\u53EF\u79FB\u9664\u3002", token());
+    if (v === null) return;
+    try {
+      v.trim() ? win.localStorage.setItem("raid-gh-token", v.trim()) : win.localStorage.removeItem("raid-gh-token");
+    } catch (e) {
+    }
+    setStatus(v.trim() ? "\u5DF2\u8A2D\u5B9A token\u3002" : "\u5DF2\u79FB\u9664 token\u3002");
+  }
+  function download() {
+    var page = pageHtml();
+    var url = win.URL.createObjectURL(new win.Blob([page.html], { type: "text/html;charset=utf-8" }));
+    var a = doc.createElement("a");
+    a.href = url;
+    a.download = "index.html";
+    a.click();
+    setTimeout(function() {
+      win.URL.revokeObjectURL(url);
+    }, 5e3);
+  }
+  var editor = doc.getElementById("editor");
+  editor.addEventListener("click", function(e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var act = b.dataset.act, g = selected && byId(selected), cid = b.dataset.cid;
+    if (act === "undo" && undo.length) {
+      D.groups = JSON.parse(undo.pop());
+      dirty = true;
+      if (selected && !byId(selected)) selected = null;
+      render();
+    } else if (act === "save") save();
+    else if (act === "download") download();
+    else if (act === "token") askToken();
+    else if (act === "close") {
+      selected = null;
+      render();
+    } else if (act === "new") {
+      snapshot();
+      var b0 = D.bosses[0];
+      var day = g ? slot(g).day : shift(D.week, 1);
+      var ng = { id: "web-" + Date.now().toString(36), bossId: g ? g.bossId : b0.id, date: day, time: "20:00", duration: (g ? boss(g.bossId) : b0).duration || 60, capacity: (g ? boss(g.bossId) : b0).capacity || 6, title: "\u7DB2\u9801\u65B0\u589E", assignments: [] };
+      D.groups.push(ng);
+      selected = ng.id;
+      render();
+    } else if (g && act === "role") {
+      snapshot();
+      g.assignments.forEach(function(x) {
+        if (x.characterId === cid) x.role = x.role === "main" ? "exp" : "main";
+      });
+      render();
+    } else if (g && act === "remove") {
+      snapshot();
+      g.assignments = g.assignments.filter(function(x) {
+        return x.characterId !== cid;
+      });
+      render();
+    } else if (g && act === "clear") {
+      snapshot();
+      g.assignments = [];
+      render();
+    } else if (g && act === "add") {
+      var c = doc.getElementById("add-char").value, role = doc.getElementById("add-role").value;
+      if (!c || g.assignments.some(function(x) {
+        return x.characterId === c;
+      })) return;
+      snapshot();
+      g.assignments.push({ characterId: c, role });
+      render();
+    }
+  });
+  editor.addEventListener("change", function(e) {
+    var el = e.target, g = selected && byId(selected);
+    if (!g) return;
+    if (el.dataset.act === "moveto" && el.value) {
+      moveMember(g.id, el.dataset.cid, el.value);
+      return;
+    }
+    var s = slot(g);
+    if (el.dataset.field === "day") {
+      snapshot();
+      setSlot(g, el.value, s.start);
+      render();
+    } else if (el.dataset.field === "time" && /^\d\d:\d\d$/.test(el.value)) {
+      var m = minutesOf(el.value);
+      snapshot();
+      setSlot(g, s.day, m < 360 ? m + 1440 : m);
+      render();
+    } else if (el.dataset.field === "boss") {
+      snapshot();
+      g.bossId = el.value;
+      g.duration = boss(el.value).duration || g.duration;
+      render();
+    }
+  });
+  editor.addEventListener("dragstart", function(e) {
+    var li = e.target.closest("li[data-cid]");
+    if (!li || !selected) return;
+    e.dataTransfer.setData("text/plain", selected + "|" + li.dataset.cid);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  win.addEventListener("keydown", function(e) {
+    if (editing && (e.ctrlKey || e.metaKey) && e.key === "z" && undo.length && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
+      e.preventDefault();
+      D.groups = JSON.parse(undo.pop());
+      dirty = true;
+      render();
+    }
+  });
+  win.addEventListener("beforeunload", function(e) {
+    if (editing && dirty) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  var start = [];
+  var hash = decodeURIComponent((win.location.hash || "").slice(1));
+  if (hash && D.who[hash]) start = [hash];
+  else {
+    try {
+      var saved = win.localStorage.getItem("raid-me");
+      if (saved && D.who[saved]) start = [saved];
+    } catch (e) {
+    }
+  }
+  meKeys = start;
+  render();
+  return { data: D, render, moveMember, issues, pageHtml, select: function(id) {
+    selected = id;
+    render();
+  } };
+})(window);</script>
 </body></html>
