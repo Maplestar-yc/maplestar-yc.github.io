@@ -30,6 +30,8 @@ export function splitDoc(text, src) {
   const sections = [];
   let book = '';
   let quest = '';
+  let place = '';
+  let lastStep = 0;
   let buf = [];
   const flush = () => {
     if (!buf.length) return;
@@ -38,6 +40,7 @@ export function splitDoc(text, src) {
       url: src.url,
       book,
       quest,
+      place,
       text: buf.join('\n'),
     });
     buf = [];
@@ -47,13 +50,27 @@ export function splitDoc(text, src) {
       flush();
       book = line.replace(/\s+/g, ' ');
       quest = '';
+      place = '';
+      lastStep = 0;
       continue;
     }
     if (isQuest(line)) {
       flush();
       // 有「｜地點」的是任務標題（01 約翰的粉紅花籃｜維多利亞港），
       // 其他編號行是任務裡的小步驟，沿用上一個任務標題當出處
-      if (line.includes('｜') || !quest) quest = line;
+      // 編號從頭開始（例如 6 之後又出現 1）代表進入一個沒標題的新任務
+      const n = parseInt(line, 10);
+      if (line.includes('｜') || !quest || n <= lastStep) {
+        quest = line;
+        place = '';
+      }
+      lastStep = line.includes('｜') ? 0 : n;
+      buf.push(line);
+      continue;
+    }
+    if (/^前往\s*\S/.test(line) && line.length <= 30) {
+      flush();
+      place = line.replace(/^前往\s*/, '');
       buf.push(line);
       continue;
     }

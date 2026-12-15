@@ -95,7 +95,7 @@
   function createIndex(sections, pinyinFn) {
     const py = makePinyin(pinyinFn);
     const docs = sections.map((sec) => {
-      const head = [sec.book, sec.quest].filter(Boolean).join(' ');
+      const head = [sec.book, sec.quest, sec.place].filter(Boolean).join(' ');
       const tf = new Map();
       // 標題的字重複計兩次，讓任務名稱命中時排前面
       const toks = tokenize(sec.text, py).concat(tokenize(head, py), tokenize(head, py));
