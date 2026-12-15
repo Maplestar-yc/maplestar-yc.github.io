@@ -100,7 +100,7 @@ form{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px 
       html += esc(c);
     });
     if (open) html += '</mark>';
-    const crumb = [sec.book, sec.quest && sec.quest !== sec.text.split('\n')[0] ? sec.quest : ''].filter(Boolean)
+    const crumb = [sec.book, sec.quest && sec.quest !== sec.text.split('\n')[0] ? sec.quest : '', sec.place ? '📍' + sec.place : ''].filter(Boolean)
       .map((x) => `<b>${esc(x)}</b>`).join(' › ');
     const src = sec.url ? `<div class="src">出處：<a href="${esc(sec.url)}" target="_blank" rel="noopener">${esc(sec.doc)}</a></div>` : '';
     return (crumb ? `<div class="crumb">${crumb}</div>` : '') + `<div class="body">${html}</div>` + src;
