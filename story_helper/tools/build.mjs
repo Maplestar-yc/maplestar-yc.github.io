@@ -45,13 +45,15 @@ export function splitDoc(text, src) {
   for (const line of lines) {
     if (isBook(line)) {
       flush();
-      book = line;
+      book = line.replace(/\s+/g, ' ');
       quest = '';
       continue;
     }
     if (isQuest(line)) {
       flush();
-      quest = line;
+      // 有「｜地點」的是任務標題（01 約翰的粉紅花籃｜維多利亞港），
+      // 其他編號行是任務裡的小步驟，沿用上一個任務標題當出處
+      if (line.includes('｜') || !quest) quest = line;
       buf.push(line);
       continue;
     }
